@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистър и резултати · Електронно гласуване</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/vote.html"><span class="flag"></span>Електронно гласуване</a>
+    <nav class="nav">
+      <a href="/vote.html">Текущи избори</a>
+      <a href="/register.html" class="active">Регистър и резултати</a>
+    </nav>
+    <div class="who">
+      <span id="who" class="muted"></span>
+      <button id="logout" class="secondary">Изход</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="msg" class="msg hidden" role="alert"></div>
+
+  <form id="check-form" class="card" novalidate>
+    <h1>Проверка на бюлетина</h1>
+    <p class="muted">
+      Въведете кода, който получихте след гласуването. Ще видите дали бюлетината ви е получена,
+      а след преброяването — за кого е отчетен гласът ви.
+    </p>
+    <div class="row">
+      <div class="field" style="flex:1">
+        <label for="code">Код за проверка</label>
+        <input id="code" type="search" class="mono" autocomplete="off" spellcheck="false"
+               placeholder="напр. 3f2a…9c1e-7b40…d2">
+      </div>
+      <div class="field" style="flex:0"><button type="submit">Провери</button></div>
+    </div>
+    <div id="check-result"></div>
+  </form>
+
+  <h2>Резултати от изборите във вашия район</h2>
+  <div id="results"></div>
+</main>
+<script type="module" src="/js/register.js"></script>
+</body>
+</html>

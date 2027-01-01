@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Търсене · Администрация</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div class="page-head"><h1>Търсене</h1></div>
+
+  <div class="grid-2">
+    <form id="area-search" class="card" novalidate>
+      <h2>По район</h2>
+      <p class="muted small">Всички гласоподаватели, които гласуват в района.</p>
+      <div class="field">
+        <label for="area">Район</label>
+        <select id="area"></select>
+      </div>
+      <button type="submit">Търси</button>
+    </form>
+
+    <form id="egn-search" class="card" novalidate>
+      <h2>По гласоподавател</h2>
+      <p class="muted small">Районите, в които гласоподавателят гласува.</p>
+      <div class="field">
+        <label for="egn">ЕГН</label>
+        <input id="egn" type="text" inputmode="numeric" maxlength="10" autocomplete="off">
+      </div>
+      <button type="submit">Търси</button>
+    </form>
+  </div>
+
+  <div id="msg" class="msg hidden" role="alert"></div>
+  <div id="result"></div>
+</main>
+<script type="module">
+  import { $, esc, showMsg, fmtDate, validEgn, AREA_KIND } from "/js/api.js";
+  import { initAdmin, adminCall, loadDistricts, areaOptions } from "/js/admin.js";
+
+  await initAdmin("admin-search.html");
+  const msg = $("#msg"), result = $("#result");
+
+  const districts = await loadDistricts();
+  $("#area").innerHTML = areaOptions(districts, { selectRegions: true, withCountry: true });
+
+  const canVoteBadge = (c) => c.canVote
+    ? `<span class="badge open">Има право на глас</span>`
+    : `<span class="badge no">${c.age < 18 ? "Под 18 години" : "Лишен от право на глас"}</span>`;
+
+  $("#area-search").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    showMsg(msg, ""); result.innerHTML = "";
+    try {
+      const r = await adminCall("GET", "/admin/citizens?districtId=" + encodeURIComponent($("#area").value));
+      const voters = r.citizens.filter((c) => c.canVote).length;
+      result.innerHTML = `<div class="card">
+        <h2>${esc(r.districtName)}</h2>
+        <p class="muted">${r.total} души в регистъра${r.truncated ? `, показани първите ${r.citizens.length}` : ""} ·
+          ${voters} с право на глас</p>
+        ${r.citizens.length ? `<table>
+          <thead><tr><th>ЕГН</th><th>Дата на раждане</th><th>Община</th><th></th></tr></thead>
+          <tbody>${r.citizens.map((c) => `<tr>
+            <td class="mono"><button type="button" class="link" data-egn="${esc(c.nationalId)}">${esc(c.nationalId)}</button></td>
+            <td>${esc(fmtDate(c.birthDate))}</td><td>${esc(c.districtName)}</td><td>${canVoteBadge(c)}</td>
+          </tr>`).join("")}</tbody>
+        </table>` : `<p class="muted">Няма гласоподаватели в този район.</p>`}
+      </div>`;
+    } catch (e) {
+      showMsg(msg, e.message);
+    }
+  });
+
+  // A ЕГН in the area list opens that voter.
+  result.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-egn]");
+    if (!b) return;
+    $("#egn").value = b.dataset.egn;
+    $("#egn-search").requestSubmit();
+  });
+
+  $("#egn-search").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    showMsg(msg, ""); result.innerHTML = "";
+    const egn = $("#egn").value.trim();
+    if (!validEgn(egn)) return showMsg(msg, "Въведете валидно ЕГН.");
+    try {
+      const { citizen: c, areas } = await adminCall("GET", "/admin/citizens/" + egn);
+      result.innerHTML = `<div class="card">
+        <div class="page-head"><h2 class="mono" style="margin:0">${esc(c.nationalId)}</h2>${canVoteBadge(c)}</div>
+        <p>Роден(а) на ${esc(fmtDate(c.birthDate))} · ${c.age} г.</p>
+        <h3>Гласува в</h3>
+        <table>
+          <thead><tr><th>Район</th><th>Вид</th><th>Код</th></tr></thead>
+          <tbody>${areas.map((a) => `<tr><td>${esc(a.name)}</td><td>${esc(AREA_KIND[a.kind] || a.kind)}</td>
+            <td class="mono">${esc(a.id)}</td></tr>`).join("")}</tbody>
+        </table>
+        ${c.canVote ? "" : `<p class="muted small" style="margin-top:12px">Към днешна дата не може да гласува.</p>`}
+      </div>`;
+    } catch (e) {
+      showMsg(msg, e.message);
+    }
+  });
+</script>
+</body>
+</html>

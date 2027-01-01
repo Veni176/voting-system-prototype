@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход за гласоподаватели · Електронно гласуване</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body data-login="voter">
+<main class="narrow">
+  <div class="login-title">
+    <span class="brand"><span class="flag"></span></span>
+    <h1>Електронно гласуване</h1>
+    <p class="muted">Вход за гласоподаватели с електронна карта за самоличност (eID)</p>
+  </div>
+
+  <form id="login-form" class="card" novalidate>
+    <div id="msg" class="msg hidden" role="alert"></div>
+    <div class="field">
+      <label for="egn">ЕГН</label>
+      <input id="egn" type="text" inputmode="numeric" maxlength="10" autocomplete="off" required>
+      <div class="hint">ЕГН от вашата eID карта</div>
+    </div>
+    <div class="field">
+      <label for="pin">ПИН код</label>
+      <input id="pin" class="pin-input" type="password" inputmode="numeric" maxlength="8" autocomplete="off" required>
+    </div>
+    <button id="login-btn" type="submit" class="full">Вход</button>
+
+    <details id="demo" class="demo hidden">
+      <summary>Тестов режим: примерни гласоподаватели</summary>
+      <ul></ul>
+    </details>
+  </form>
+
+  <p class="alt-login">
+    Администраторите влизат от отделна страница: <a href="/admin-login.html">вход за администратори</a>
+  </p>
+</main>
+<script type="module" src="/js/login.js"></script>
+</body>
+</html>

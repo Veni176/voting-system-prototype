@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Администратори · Администрация</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div class="page-head"><h1>Администратори</h1></div>
+  <div id="msg" class="msg hidden" role="alert"></div>
+
+  <div class="card">
+    <table>
+      <thead><tr><th>Име</th><th>ЕГН</th><th>Добавен</th><th>От</th><th></th></tr></thead>
+      <tbody id="admins"></tbody>
+    </table>
+  </div>
+
+  <form id="add-form" class="card" novalidate>
+    <h2>Нов администратор</h2>
+    <p class="muted small">Администраторът влиза със своята eID карта от страницата за администратори.</p>
+    <div class="msg hidden" role="alert"></div>
+    <div class="row">
+      <div class="field">
+        <label for="name">Име и фамилия</label>
+        <input id="name" type="text" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="egn">ЕГН</label>
+        <input id="egn" type="text" inputmode="numeric" maxlength="10" autocomplete="off">
+      </div>
+      <div class="field" style="flex:0">
+        <button type="submit">Добави</button>
+      </div>
+    </div>
+  </form>
+</main>
+<script type="module">
+  import { $, esc, showMsg, fmtDate, validEgn } from "/js/api.js";
+  import { initAdmin, adminCall } from "/js/admin.js";
+
+  const me = await initAdmin("admin-admins.html");
+  const msg = $("#msg");
+
+  async function load() {
+    try {
+      const list = await adminCall("GET", "/admin/administrators");
+      $("#admins").innerHTML = list.map((a) => `<tr>
+        <td>${esc(a.name)}${a.id === me.id ? ' <span class="badge">вие</span>' : ""}</td>
+        <td class="mono">${esc(a.nationalIdMasked)}</td>
+        <td>${esc(fmtDate(a.addedAt))}</td>
+        <td>${esc(a.addedBy || "настройка")}</td>
+        <td class="num">${a.id === me.id ? "" :
+          `<button class="danger" data-id="${a.id}" data-name="${esc(a.name)}">Премахни</button>`}</td>
+      </tr>`).join("");
+    } catch (e) {
+      showMsg(msg, e.message);
+    }
+  }
+
+  $("#admins").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-id]");
+    if (!b || !confirm(`Да бъде ли премахнат ${b.dataset.name} от администраторите?`)) return;
+    try {
+      await adminCall("DELETE", "/admin/administrators/" + b.dataset.id);
+      showMsg(msg, `${b.dataset.name} вече не е администратор.`, "ok");
+      load();
+    } catch (e) {
+      showMsg(msg, e.message);
+    }
+  });
+
+  $("#add-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $(".msg", ev.target);
+    const name = $("#name").value.trim(), egn = $("#egn").value.trim();
+    if (!name) return showMsg(m, "Въведете име.");
+    if (!validEgn(egn)) return showMsg(m, "Въведете валидно ЕГН.");
+    try {
+      await adminCall("POST", "/admin/administrators", { nationalId: egn, name });
+      showMsg(m, `${name} е добавен(а) като администратор.`, "ok");
+      $("#name").value = ""; $("#egn").value = "";
+      load();
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Избори · Електронно гласуване</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#"><span class="flag"></span>Електронно гласуване</a>
+    <nav class="nav">
+      <a href="/vote.html" class="active">Текущи избори</a>
+      <a href="/register.html">Регистър и резултати</a>
+    </nav>
+    <div class="who">
+      <span id="who" class="muted"></span>
+      <button id="logout" class="secondary">Изход</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="msg" class="msg hidden" role="alert"></div>
+
+  <!-- The running elections in the voter's area -->
+  <section id="list-view" class="hidden">
+    <div class="page-head">
+      <h1>Текущи избори</h1>
+      <span id="area" class="muted"></span>
+    </div>
+    <ul id="elections" class="list"></ul>
+  </section>
+
+  <!-- One election: its contests and candidates -->
+  <section id="election-view" class="hidden">
+    <a href="#" class="back">← Към всички избори</a>
+    <div class="page-head">
+      <h1 id="e-name"></h1>
+      <span id="e-closes" class="muted"></span>
+    </div>
+    <div id="contests"></div>
+  </section>
+</main>
+<script type="module" src="/js/vote.js"></script>
+</body>
+</html>

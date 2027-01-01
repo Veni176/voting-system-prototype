@@ -1,0 +1,316 @@
+/* Shared styles for the voter and admin pages. */
+
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --border: #d9dde3;
+  --text: #1c2430;
+  --muted: #5d6877;
+  --accent: #1f5fa8;
+  --accent-dark: #174a84;
+  --accent-soft: #e8f0fa;
+  --ok: #1d7a46;
+  --ok-soft: #e6f4ec;
+  --error: #b3261e;
+  --error-soft: #fbeae9;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; }
+
+body {
+  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+a { color: var(--accent); }
+
+h1, h2, h3 { line-height: 1.25; margin: 0 0 12px; }
+h1 { font-size: 1.6rem; }
+h2 { font-size: 1.25rem; }
+h3 { font-size: 1.05rem; }
+
+p { margin: 0 0 12px; }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.hidden { display: none !important; }
+
+/* ---------------------------------------------------------------- header */
+
+.topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+.topbar-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.brand {
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.brand .flag {
+  display: inline-block;
+  width: 18px; height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  background: linear-gradient(#fff 0 33.3%, #00966e 33.3% 66.6%, #d62612 66.6%);
+  border: 1px solid var(--border);
+}
+.nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav a {
+  padding: 6px 10px;
+  border-radius: 6px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.nav a:hover { background: var(--bg); color: var(--text); }
+.nav a.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+.who { margin-left: auto; display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- layout */
+
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 20px 60px;
+}
+main.narrow { max-width: 440px; padding-top: 64px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.page-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
+.page-head h1 { margin: 0; }
+
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+@media (max-width: 760px) { .grid-2 { grid-template-columns: 1fr; } .topbar-inner { flex-wrap: wrap; } }
+
+/* ---------------------------------------------------------------- forms */
+
+label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 0.95rem; }
+.field { margin-bottom: 16px; }
+.hint { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+
+input[type=text], input[type=password], input[type=date], input[type=search],
+input[type=number], input[type=datetime-local], select {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+input:focus, select:focus, button:focus-visible, a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.pin-input { letter-spacing: 0.3em; max-width: 180px; }
+
+.row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.row > .field { flex: 1; min-width: 160px; }
+
+button, .btn {
+  display: inline-block;
+  padding: 9px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+  text-decoration: none;
+}
+button:hover, .btn:hover { background: var(--accent-dark); }
+button:disabled { opacity: 0.55; cursor: default; }
+button.secondary, .btn.secondary { background: #fff; color: var(--accent-dark); border-color: var(--border); }
+button.secondary:hover { background: var(--bg); }
+button.link {
+  background: none; border: none; padding: 0; color: var(--accent); font-weight: 400; text-decoration: underline;
+}
+button.danger { background: #fff; color: var(--error); border-color: var(--border); }
+button.danger:hover { background: var(--error-soft); }
+button.full { width: 100%; }
+
+/* ---------------------------------------------------------------- messages */
+
+.msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+.msg.error { background: var(--error-soft); color: var(--error); }
+.msg.ok { background: var(--ok-soft); color: var(--ok); }
+.msg.info { background: var(--accent-soft); color: var(--accent-dark); }
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.badge.open { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
+.badge.setup { background: var(--accent-soft); color: var(--accent-dark); border-color: transparent; }
+.badge.no { background: var(--error-soft); color: var(--error); border-color: transparent; }
+
+/* ---------------------------------------------------------------- lists */
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%;
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: inherit;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: none;
+  box-shadow: var(--shadow);
+}
+button.list-item, a.list-item { cursor: pointer; }
+button.list-item:hover, a.list-item:hover { border-color: var(--accent); background: var(--surface); }
+.list-item .title { font-weight: 600; }
+.list-item .chev { color: var(--muted); font-size: 1.3rem; }
+
+.empty { text-align: center; padding: 40px 20px; color: var(--muted); }
+
+/* ---------------------------------------------------------------- tables */
+
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+td.num, th.num { text-align: right; }
+.mono { font-family: Consolas, "Courier New", monospace; }
+
+/* ---------------------------------------------------------------- ballot */
+
+.candidate {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px;
+  margin-bottom: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+  background: #fff;
+  font-weight: 400;
+}
+.candidate:hover { border-color: var(--accent); }
+.candidate.selected { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.candidate input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
+.candidate .code {
+  min-width: 34px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 6px;
+  background: var(--bg);
+  font-weight: 700;
+}
+
+.confirm-box {
+  margin-top: 16px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+
+.receipt {
+  margin-top: 8px;
+  padding: 18px;
+  border: 1px solid var(--ok);
+  border-radius: var(--radius);
+  background: var(--ok-soft);
+}
+.receipt .hash {
+  display: block;
+  margin: 10px 0;
+  padding: 10px 12px;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.9rem;
+  word-break: break-all;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.back { display: inline-block; margin-bottom: 16px; }
+
+/* ---------------------------------------------------------------- login */
+
+.login-title { text-align: center; margin-bottom: 24px; }
+.login-title .flag { width: 36px; height: 24px; margin: 0 auto 12px; display: block; }
+.alt-login { text-align: center; margin-top: 18px; font-size: 0.85rem; color: var(--muted); }
+
+.demo { margin-top: 20px; font-size: 0.85rem; }
+.demo summary { cursor: pointer; color: var(--muted); }
+.demo ul { list-style: none; padding: 0; margin: 10px 0 0; }
+.demo li button { margin: 0 0 6px; text-align: left; width: 100%; font-weight: 400; }
+
+/* Long tables scroll inside their card. */
+.scroll-table { max-height: 520px; overflow-y: auto; }
+.scroll-table thead th { position: sticky; top: 0; background: var(--surface); }
+tr.group-row td { background: var(--bg); font-weight: 600; }
+details.card > summary { cursor: pointer; }
+
+/* Election results */
+.bar { height: 10px; border-radius: 5px; background: var(--bg); overflow: hidden; margin-top: 7px; }
+.bar span { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+table.results tr.winner td { font-weight: 600; }
+table.results tr.winner .bar span { background: var(--ok); }
+
+/* Ballot check */
+.check-box { margin-top: 8px; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.check-head { margin-bottom: 10px; }
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { display: flex; gap: 10px; padding: 6px 0; }
+.steps .icon {
+  flex: 0 0 22px; height: 22px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700;
+}
+.steps .ok .icon { background: var(--ok-soft); color: var(--ok); }
+.steps .bad .icon { background: var(--error-soft); color: var(--error); }
+.steps .wait .icon { background: var(--accent-soft); color: var(--accent-dark); }
+
+/* In-page links under a page title */
+.jump { font-size: 0.9rem; color: var(--muted); }
+
+/* Area picker for a new election */
+.picker { border: 1px solid var(--border); border-radius: var(--radius); }
+.picker-head { display: flex; gap: 12px; align-items: center; padding: 8px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.picker-head input[type=search] { flex: 1; min-width: 180px; }
+.picker-list { max-height: 320px; overflow-y: auto; padding: 4px 8px; }
+.picker-list label { display: flex; gap: 8px; align-items: center; font-weight: 400; padding: 3px 0; margin: 0; }
+.picker-list .grp { font-weight: 600; margin-top: 6px; }
+.picker-list .sub { padding-left: 26px; }
+.picker-list label[hidden] { display: none; }
+.cand-block { margin: 16px 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.cand-block textarea { width: 100%; min-height: 110px; font: inherit; }
+.cand-areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+
+/* Election editing */
+.small-btn { padding: 4px 10px; font-size: 0.85rem; }
+.error-text { color: var(--error); }
+.ok-text { color: var(--ok); }

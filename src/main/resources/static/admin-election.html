@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Избор · Администрация</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <a href="/admin-elections.html" class="back">← Към изборите</a>
+  <div id="msg" class="msg hidden" role="alert"></div>
+
+  <section id="election" class="hidden">
+    <div class="page-head">
+      <h1 id="name"></h1>
+      <span id="status"></span>
+    </div>
+
+    <div class="card">
+      <table>
+        <tr><th style="width:200px">Вид</th><td id="kind"></td></tr>
+        <tr><th>Начало</th><td id="opens"></td></tr>
+        <tr><th>Край</th><td id="closes"></td></tr>
+      </table>
+    </div>
+
+    <!-- SETUP: everything can be changed until the election opens -->
+    <section id="setup-box" class="hidden">
+      <form id="edit-form" class="card" novalidate>
+        <h2>Редактиране</h2>
+        <p class="muted small">Изборите могат да се променят, докато не започнат. Всяка промяна се записва в дневника.</p>
+        <div class="grid-2">
+          <div class="field" style="grid-column:1/-1">
+            <label for="ed-name">Име</label>
+            <input id="ed-name" type="text" maxlength="200">
+          </div>
+          <div class="field">
+            <label for="ed-opens">Начало</label>
+            <input id="ed-opens" type="datetime-local">
+          </div>
+          <div class="field">
+            <label for="ed-closes">Край</label>
+            <input id="ed-closes" type="datetime-local">
+          </div>
+        </div>
+        <div id="ed-msg" class="msg hidden" role="alert" style="margin-bottom:12px"></div>
+        <div class="row" style="gap:12px">
+          <button type="submit">Запази промените</button>
+          <button type="button" id="open-now" class="secondary">Започни гласуването сега</button>
+        </div>
+        <p id="ready" class="small" style="margin:12px 0 0"></p>
+      </form>
+
+      <form id="area-form" class="card" novalidate>
+        <h2>Добавяне на район</h2>
+        <div class="row">
+          <div class="field" style="flex:1">
+            <label for="add-area">Район</label>
+            <select id="add-area"></select>
+            <div class="hint">Районът получава бюлетините, които този вид избори има. После добавете кандидатите им.</div>
+          </div>
+          <div class="field" style="flex:0"><button type="submit">Добави</button></div>
+        </div>
+        <div id="area-msg" class="msg hidden" role="alert"></div>
+      </form>
+    </section>
+
+    <!-- OPEN: stop early -->
+    <section id="stop-box" class="card hidden">
+      <h2>Прекратяване</h2>
+      <p class="muted small">Гласуването спира автоматично в крайния час. Ако трябва да спре по-рано, прекратете го тук:
+        гласовете ще бъдат смесени и преброени веднага. Това не може да бъде отменено.</p>
+      <button type="button" id="close-now" class="danger">Прекрати гласуването сега</button>
+    </section>
+
+    <!-- OPEN: people who voted in person -->
+    <section id="in-person" class="card hidden">
+      <h2>Гласували лично</h2>
+      <p class="muted small">
+        Личният глас е с предимство пред онлайн гласа. Въведете ЕГН на човек, който е гласувал лично в секция:
+        когато изборът приключи, онлайн гласът му (ако има такъв) няма да бъде преброен.
+        Системата не показва дали човекът е гласувал онлайн.
+      </p>
+      <form id="in-person-form" class="row" novalidate>
+        <div class="field" style="max-width:260px">
+          <label for="ip-egn">ЕГН</label>
+          <input id="ip-egn" type="text" inputmode="numeric" maxlength="10" autocomplete="off">
+        </div>
+        <div class="field" style="flex:0"><button type="submit">Добави</button></div>
+      </form>
+      <div id="ip-msg" class="msg hidden" role="alert"></div>
+      <p id="ip-count" class="muted small"></p>
+      <div class="scroll-table">
+        <table>
+          <thead><tr><th>ЕГН</th><th>Добавен</th><th>От</th><th></th></tr></thead>
+          <tbody id="ip-list"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- CLOSED / MIXING: being counted -->
+    <div id="counting" class="msg info hidden"></div>
+
+    <!-- TALLIED: results -->
+    <section id="results" class="hidden">
+      <h2>Резултати</h2>
+      <div id="result-cards"></div>
+    </section>
+
+    <section id="contests-box">
+      <h2>Райони и кандидати</h2>
+      <div id="contests"></div>
+    </section>
+
+    <!-- TALLIED: signature check and deleting the voter–ballot links -->
+    <details id="after-box" class="card hidden">
+      <summary><strong>Проверка и защита на данните</strong></summary>
+      <p class="muted small">
+        <b>Проверка на подписите</b> сверява всяка бюлетина в регистъра с eID подписа ѝ.
+        <b>Изтриване на връзките</b> премахва записа кой гласоподавател коя бюлетина е подал. Резултатите и публичният
+        регистър остават, но след това вече не може да се провери кой е гласувал онлайн. Не може да бъде отменено.
+      </p>
+      <div id="after-list"></div>
+    </details>
+
+    <details id="log-box" class="card">
+      <summary><strong>Дневник на събитията</strong></summary>
+      <div id="log" style="margin-top:12px"></div>
+    </details>
+  </section>
+</main>
+<script type="module">
+  import { $, esc, showMsg, fmtDateTime, statusBadge, validEgn } from "/js/api.js";
+  import { initAdmin, adminCall, loadDistricts, byMirNumber } from "/js/admin.js";
+
+  await initAdmin("admin-elections.html");
+  const msg = $("#msg");
+  const id = new URLSearchParams(location.search).get("id");
+  const pct = new Intl.NumberFormat("bg-BG", { style: "percent", maximumFractionDigits: 1 });
+  let election = null;
+  let timer = null;
+
+  async function load() {
+    const [e, kinds] = await Promise.all([
+      adminCall("GET", "/api/elections/" + encodeURIComponent(id)),
+      adminCall("GET", "/admin/election-kinds"),
+    ]);
+    election = e;
+    document.title = e.name + " · Администрация";
+    $("#name").textContent = e.name;
+    $("#status").innerHTML = statusBadge(e.status);
+    $("#kind").textContent = (kinds.find((k) => k.id === e.kind) || {}).title || e.kind || "";
+    $("#opens").textContent = fmtDateTime(e.opensAt);
+    $("#closes").textContent = fmtDateTime(e.closesAt);
+    $("#election").classList.remove("hidden");
+
+    $("#setup-box").classList.toggle("hidden", e.status !== "SETUP");
+    $("#stop-box").classList.toggle("hidden", e.status !== "OPEN");
+    $("#after-box").classList.toggle("hidden", e.status !== "TALLIED");
+    if (e.status === "SETUP") await fillSetup(kinds.find((k) => k.id === e.kind));
+    if (e.status === "TALLIED") renderAfter();
+    if ($("#log-box").open) loadLog();
+    $("#in-person").classList.toggle("hidden", e.status !== "OPEN");
+    $("#counting").classList.toggle("hidden", e.status !== "CLOSED" && e.status !== "MIXING");
+    $("#results").classList.toggle("hidden", e.status !== "TALLIED");
+    // Once there are results they show the candidates; before that, list them.
+    $("#contests-box").classList.toggle("hidden", e.status === "TALLIED");
+    renderContests();
+
+    // Reload by itself when the election should open or close (the clock acts within ~15 s).
+    clearTimeout(timer);
+    const next = e.status === "SETUP" ? e.opensAt : e.status === "OPEN" ? e.closesAt : null;
+    if (next) {
+      const wait = Math.max(new Date(next) - Date.now(), 0) + 20000;
+      if (wait < 2 ** 31) timer = setTimeout(() => load().catch((err) => showMsg(msg, err.message)), wait);
+    }
+
+    if (e.status === "OPEN") await loadInPerson();
+    if (e.status === "CLOSED" || e.status === "MIXING") await showCounting();
+    if (e.status === "TALLIED") await showResults();
+  }
+
+  function renderContests() {
+    const edit = election.status === "SETUP";
+    $("#contests").innerHTML = election.contests.length ? election.contests.map((c) => {
+      const next = Math.max(0, ...c.candidates.map((k) => k.code)) + 1;
+      return `<div class="card" data-contest="${c.id}">
+        <div class="row" style="justify-content:space-between;align-items:flex-start">
+          <div data-title>
+            <h3 style="margin-bottom:2px">${esc(c.name)}</h3>
+            <p class="muted small" style="margin:0">${esc(c.districtName)}</p>
+          </div>
+          ${edit ? `<div style="display:flex;gap:8px;flex:none">
+            <button class="secondary small-btn" data-act="rename-contest">Преименувай</button>
+            <button class="danger small-btn" data-act="delete-contest">Премахни</button>
+          </div>` : ""}
+        </div>
+        ${c.candidates.length ? `<table style="margin-top:12px">
+          <tr><th class="num" style="width:60px">№</th><th>Кандидат</th>${edit ? "<th></th>" : ""}</tr>
+          ${c.candidates.map((k) => `<tr data-code="${k.code}"><td class="num">${k.code}</td><td data-label>${esc(k.label)}</td>
+            ${edit ? `<td class="num" style="white-space:nowrap">
+              <button class="secondary small-btn" data-act="rename-cand">Промени</button>
+              <button class="danger small-btn" data-act="remove-cand">Премахни</button></td>` : ""}</tr>`).join("")}
+        </table>` : `<p class="${edit ? "msg error" : "muted"}" style="margin-top:12px">Няма добавени кандидати.</p>`}
+        ${edit ? `<form class="row add-cand" style="margin-top:12px" novalidate>
+          <div class="field" style="flex:none;width:90px;min-width:0"><label>№</label><input name="code" type="number" min="1" max="999" value="${next}"></div>
+          <div class="field" style="flex:1"><label>Нов кандидат</label><input name="label" type="text" maxlength="200" autocomplete="off"></div>
+          <div class="field" style="flex:0"><button type="submit">Добави</button></div>
+        </form>
+        <div class="msg hidden" data-msg role="alert"></div>` : ""}
+      </div>`;
+    }).join("")
+      : `<div class="card empty">Изборът още няма райони.${edit ? " Добавете район отгоре." : ""}</div>`;
+  }
+
+  // ------------------------------------------------------------ editing (SETUP)
+
+  /** A datetime-local value in the browser's time zone. */
+  const localInput = (iso) => {
+    const d = new Date(iso);
+    return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+
+  let districts = null;
+
+  async function fillSetup(kind) {
+    // Don't overwrite what the admin is typing when the page refreshes itself.
+    if (!$("#edit-form").contains(document.activeElement)) {
+      $("#ed-name").value = election.name;
+      $("#ed-opens").value = localInput(election.opensAt);
+      $("#ed-closes").value = localInput(election.closesAt);
+    }
+    const missing = election.contests.filter((c) => !c.candidates.length).length;
+    const ready = $("#ready");
+    if (!election.contests.length) {
+      ready.className = "small error-text"; ready.textContent = "Изборът няма райони и няма да започне.";
+    } else if (missing) {
+      ready.className = "small error-text";
+      ready.textContent = `${missing} ${missing === 1 ? "бюлетина няма" : "бюлетини нямат"} кандидати. Изборът няма да започне, докато всички нямат поне един.`;
+    } else {
+      ready.className = "small muted";
+      ready.textContent = `Всичко е готово. Изборът започва сам на ${fmtDateTime(election.opensAt)}`;
+    }
+
+    // Areas of the kind this election runs in that don't have its ballots yet.
+    districts ??= await loadDistricts();
+    const have = new Set(election.contests.map((c) => c.districtId));
+    const areaKind = kind?.areaKind;
+    const free = districts.filter((d) => d.kind === areaKind && !have.has(d.id));
+    const sel = $("#add-area");
+    $("#area-form").classList.toggle("hidden", areaKind === "COUNTRY");
+    if (areaKind === "REGION") {
+      sel.innerHTML = free.sort(byMirNumber).map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+    } else {
+      const regions = districts.filter((d) => d.kind === "REGION").sort(byMirNumber);
+      const byName = (a, b) => a.name.localeCompare(b.name, "bg");
+      sel.innerHTML = regions.map((r) => {
+        const inR = free.filter((m) => m.parentId === r.id).sort(byName);
+        return inR.length ? `<optgroup label="${esc(r.name)}">${inR.map((m) =>
+          `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</optgroup>` : "";
+      }).join("") + (() => {
+        const loose = free.filter((m) => !m.parentId).sort(byName);
+        return loose.length ? `<optgroup label="Без МИР">${loose.map((m) =>
+          `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("")}</optgroup>` : "";
+      })();
+    }
+    sel.insertAdjacentHTML("afterbegin", `<option value="" selected>— изберете район —</option>`);
+  }
+
+  $("#edit-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("#ed-msg");
+    const opens = $("#ed-opens").value, closes = $("#ed-closes").value;
+    if (!$("#ed-name").value.trim()) return showMsg(m, "Въведете име.");
+    if (!opens || !closes) return showMsg(m, "Въведете начало и край.");
+    if (new Date(closes) <= new Date(opens)) return showMsg(m, "Краят трябва да е след началото.");
+    try {
+      await adminCall("PUT", "/admin/elections/" + id, {
+        name: $("#ed-name").value.trim(),
+        opensAt: new Date(opens).toISOString(),
+        closesAt: new Date(closes).toISOString(),
+      });
+      document.activeElement.blur();
+      await load();
+      showMsg(m, "Промените са запазени.", "ok");
+    } catch (e) {
+      showMsg(m, e.message);
+      if (e.status === 409) load();
+    }
+  });
+
+  $("#open-now").addEventListener("click", async () => {
+    const m = $("#ed-msg");
+    if (election.contests.some((c) => !c.candidates.length) || !election.contests.length) {
+      return showMsg(m, "Всяка бюлетина трябва да има поне един кандидат.");
+    }
+    if (!confirm("Гласуването ще започне веднага, а изборите вече няма да могат да се променят. Продължаване?")) return;
+    try {
+      // Voters see an election only inside its window, so the start moves to now.
+      await adminCall("PUT", "/admin/elections/" + id, { opensAt: new Date().toISOString(), closesAt: election.closesAt });
+      await adminCall("POST", `/admin/elections/${id}/open`);
+      await load();
+      showMsg(msg, "Гласуването започна.", "ok");
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  $("#area-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("#area-msg"), districtId = $("#add-area").value;
+    if (!districtId) return showMsg(m, "Изберете район.");
+    try {
+      await adminCall("POST", `/admin/elections/${id}/areas`, { districtIds: [districtId] });
+      await load();
+      showMsg(m, "Районът е добавен. Добавете кандидатите му отдолу.", "ok");
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  // Ballots and candidates: one listener for every card.
+  $("#contests").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-act]");
+    if (!b) return;
+    const card = b.closest("[data-contest]");
+    const c = election.contests.find((x) => x.id === card.dataset.contest);
+    const m = $("[data-msg]", card);
+    const code = b.closest("tr")?.dataset.code;
+    try {
+      if (b.dataset.act === "delete-contest") {
+        if (!confirm(`Да бъде ли премахната бюлетината „${c.name}“ заедно с кандидатите ѝ?`)) return;
+        await adminCall("DELETE", "/admin/contests/" + c.id);
+        return load();
+      }
+      if (b.dataset.act === "remove-cand") {
+        const k = c.candidates.find((x) => String(x.code) === code);
+        if (!confirm(`Да бъде ли премахнат кандидат № ${k.code} „${k.label}“?`)) return;
+        await adminCall("DELETE", `/admin/contests/${c.id}/candidates/${code}`);
+        return load();
+      }
+      if (b.dataset.act === "rename-contest") {
+        return inlineEdit($("[data-title]", card), c.name, async (v) => {
+          await adminCall("PUT", "/admin/contests/" + c.id, { name: v });
+        }, m);
+      }
+      if (b.dataset.act === "rename-cand") {
+        const k = c.candidates.find((x) => String(x.code) === code);
+        return inlineEdit($("[data-label]", b.closest("tr")), k.label, async (v) => {
+          await adminCall("PUT", `/admin/contests/${c.id}/candidates/${code}`, { label: v });
+        }, m);
+      }
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  /** Swaps an element for a text box with Save / Cancel; on save, runs `save` and reloads. */
+  function inlineEdit(el, value, save, m) {
+    if (el.querySelector("input")) return;
+    const before = el.innerHTML;
+    el.innerHTML = `<div class="row" style="gap:8px"><input type="text" maxlength="200" style="flex:1">
+      <button type="button" class="small-btn" data-ok>Запази</button>
+      <button type="button" class="secondary small-btn" data-cancel>Отказ</button></div>`;
+    const input = $("input", el);
+    input.value = value;
+    input.focus();
+    const done = async () => {
+      const v = input.value.trim();
+      if (!v) return showMsg(m, "Въведете име.");
+      try { await save(v); await load(); } catch (e) { showMsg(m, e.message); }
+    };
+    $("[data-ok]", el).onclick = done;
+    $("[data-cancel]", el).onclick = () => { el.innerHTML = before; };
+    input.onkeydown = (e) => {
+      if (e.key === "Enter") { e.preventDefault(); done(); }
+      if (e.key === "Escape") el.innerHTML = before;
+    };
+  }
+
+  $("#contests").addEventListener("submit", async (ev) => {
+    const f = ev.target.closest("form.add-cand");
+    if (!f) return;
+    ev.preventDefault();
+    const card = f.closest("[data-contest]");
+    const m = $("[data-msg]", card);
+    const code = Number(f.code.value), label = f.label.value.trim();
+    if (!Number.isInteger(code) || code < 1 || code > 999) return showMsg(m, "Номерът трябва да е между 1 и 999.");
+    if (!label) return showMsg(m, "Въведете име на кандидата.");
+    try {
+      await adminCall("POST", `/admin/contests/${card.dataset.contest}/candidates`, { code, label });
+      await load();
+      $(`[data-contest="${card.dataset.contest}"] input[name=label]`)?.focus();
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  // ------------------------------------------------------------ stop early (OPEN)
+
+  $("#close-now").addEventListener("click", async () => {
+    if (!confirm("Гласуването ще спре веднага за всички и гласовете ще бъдат преброени. Това не може да бъде отменено. Продължаване?")) return;
+    try {
+      await adminCall("POST", `/admin/elections/${id}/close`);
+      await load();
+    } catch (e) {
+      showMsg(msg, e.message);
+    }
+  });
+
+  // ------------------------------------------------------------ after the count (TALLIED)
+
+  function renderAfter() {
+    $("#after-list").innerHTML = election.contests.map((c) => `<div class="row" data-contest="${c.id}"
+        style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--border)">
+      <div style="flex:1">${esc(c.name)}<div class="small muted" data-out></div></div>
+      <div style="display:flex;gap:8px;flex:none">
+        <button class="secondary small-btn" data-act="audit">Проверка на подписите</button>
+        <button class="danger small-btn" data-act="purge">Изтрий връзките</button>
+      </div></div>`).join("");
+  }
+
+  $("#after-list").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-act]");
+    if (!b) return;
+    const row = b.closest("[data-contest]"), out = $("[data-out]", row), cid = row.dataset.contest;
+    try {
+      if (b.dataset.act === "audit") {
+        out.textContent = "Проверка…";
+        const r = await adminCall("GET", `/admin/contests/${cid}/audit-export`);
+        out.className = "small " + (r.allVerified ? "ok-text" : "error-text");
+        out.textContent = r.boardCount === 0 ? "Няма подадени онлайн бюлетини."
+          : r.signedCount === 0
+          ? `Връзките са изтрити: подписите на ${r.boardCount} бюлетини вече не могат да се проверят.`
+          : r.allVerified
+            ? (r.signedCount === 1 ? "Подписът на единствената бюлетина е валиден."
+               : `Всички ${r.signedCount} подписа са валидни (бюлетини в регистъра: ${r.boardCount}).`)
+            : `Внимание: не всички подписи са валидни (${r.entries.filter((x) => !x.signatureValid).length} невалидни).`;
+      } else if (b.dataset.act === "purge") {
+        if (!confirm("Връзките гласоподавател–бюлетина за тази бюлетина ще бъдат изтрити завинаги. " +
+                     "Резултатите остават. Продължаване?")) return;
+        const r = await adminCall("POST", `/admin/contests/${cid}/purge-voter-links`);
+        out.className = "small muted";
+        out.textContent = `Изтрити връзки: ${r.purgedSignedBallots}.`;
+      }
+    } catch (e) {
+      out.className = "small error-text";
+      out.textContent = e.message;
+    }
+  });
+
+  // ------------------------------------------------------------ log (every state)
+
+  const EVENTS = {
+    ELECTION_EDITED: "Изборите са редактирани",
+    AREAS_ADDED: "Добавени райони",
+    CONTEST_RENAMED: "Бюлетина е преименувана",
+    CONTEST_DELETED: "Бюлетина е премахната",
+    CANDIDATE_ADDED: "Добавен кандидат",
+    CANDIDATE_RENAMED: "Кандидат е преименуван",
+    CANDIDATE_REMOVED: "Премахнат кандидат",
+    TRUSTEE_CEREMONY_RECORDED: "Създадени са ключовете",
+    ELECTION_OPENED: "Гласуването започна",
+    ELECTION_CLOSED: "Гласуването приключи",
+    IN_PERSON_VOTER_ADDED: "Добавен в списъка на гласувалите лично",
+    IN_PERSON_VOTER_REMOVED: "Премахнат от списъка на гласувалите лично",
+    IN_PERSON_LIST_APPLIED: "Приложен списък на гласувалите лично",
+    EXCLUSIONS_IMPORTED: "Изключени онлайн гласове",
+    CONTEST_FROZEN: "Бюлетините са заключени за преброяване",
+    MIX_STAGE_ADDED: "Смесване на бюлетините",
+    DECRYPTION_SHARE_ADDED: "Част от ключа за дешифриране",
+    REGISTER_PUBLISHED: "Публикувани резултати",
+    RETENTION_PURGE: "Изтрити връзки гласоподавател–бюлетина",
+  };
+  /** The parts of an event's details worth showing; ids are left out. */
+  const DETAIL = { name: "име", contest: "бюлетина", code: "№", label: "кандидат", nationalIdMasked: "ЕГН",
+    submitted: "в списъка", matched: "изключени", itemCount: "бюлетини", purgedSignedBallots: "изтрити" };
+
+  async function loadLog() {
+    const rows = await adminCall("GET", `/admin/elections/${id}/audit-log`);
+    $("#log").innerHTML = rows.length ? `<div class="scroll-table"><table>
+      <thead><tr><th style="width:190px">Кога</th><th>Събитие</th><th>От</th></tr></thead>
+      <tbody>${rows.slice().reverse().map((r) => {
+        let d = {};
+        try { d = JSON.parse(r.details); } catch { /* shown without details */ }
+        const extra = Object.entries(DETAIL).filter(([k]) => d[k] !== undefined && d[k] !== "")
+          .map(([k, t]) => `${t}: ${esc(d[k])}`).join(" · ");
+        return `<tr><td class="small">${esc(fmtDateTime(r.at))}</td>
+          <td>${esc(EVENTS[r.event] || r.event)}${extra ? `<div class="small muted">${extra}</div>` : ""}</td>
+          <td class="small">${esc(d.by || "система")}</td></tr>`;
+      }).join("")}</tbody></table></div>` : `<p class="muted">Няма записи.</p>`;
+  }
+  $("#log-box").addEventListener("toggle", () => { if ($("#log-box").open) loadLog().catch((e) => showMsg(msg, e.message)); });
+
+  // ------------------------------------------------------------ in-person list (OPEN)
+
+  async function loadInPerson() {
+    const list = await adminCall("GET", `/admin/elections/${id}/in-person`);
+    $("#ip-count").textContent = list.length
+      ? `${list.length} ${list.length === 1 ? "човек" : "души"} в списъка`
+      : "Списъкът е празен.";
+    $("#ip-list").innerHTML = list.map((x) => `<tr>
+      <td class="mono">${esc(x.nationalIdMasked)}</td>
+      <td>${esc(fmtDateTime(x.addedAt))}</td>
+      <td>${esc(x.addedBy)}</td>
+      <td class="num"><button class="danger" data-entry="${x.id}" data-egn="${esc(x.nationalIdMasked)}">Премахни</button></td>
+    </tr>`).join("");
+  }
+
+  $("#in-person-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $("#ip-msg"), egn = $("#ip-egn").value.trim();
+    if (!validEgn(egn)) return showMsg(m, "Въведете валидно ЕГН.");
+    try {
+      await adminCall("POST", `/admin/elections/${id}/in-person`, { nationalId: egn });
+      showMsg(m, "Добавено в списъка.", "ok");
+      $("#ip-egn").value = "";
+      await loadInPerson();
+    } catch (e) {
+      showMsg(m, inPersonError(e));
+      if (e.status === 409 && /running/.test(e.serverMessage || "")) load();
+    }
+    $("#ip-egn").focus();
+  });
+
+  $("#ip-list").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-entry]");
+    if (!b || !confirm(`Да бъде ли премахнат ${b.dataset.egn} от списъка на гласувалите лично?`)) return;
+    try {
+      await adminCall("DELETE", `/admin/elections/${id}/in-person/${b.dataset.entry}`);
+      showMsg($("#ip-msg"), "Премахнато от списъка.", "ok");
+      await loadInPerson();
+    } catch (e) {
+      showMsg($("#ip-msg"), inPersonError(e));
+    }
+  });
+
+  function inPersonError(e) {
+    const s = e.serverMessage || "";
+    if (s.startsWith("This person is already on")) return "Този човек вече е в списъка.";
+    if (s.startsWith("This person does not vote")) return "Този човек не гласува в тези избори (друг район).";
+    if (s.startsWith("The in-person list can only")) return "Изборът вече приключи: списъкът не може да се променя.";
+    return e.message;
+  }
+
+  // ------------------------------------------------------------ counting (CLOSED / MIXING)
+
+  async function showCounting() {
+    const { automatic } = await adminCall("GET", `/admin/elections/${id}/countable`);
+    const box = $("#counting");
+    if (!automatic) {
+      box.className = "msg error";
+      box.textContent = "Изборът приключи, но не може да бъде преброен автоматично: " +
+        "ключовете му не са запазени, защото е създаден преди тази възможност.";
+      return;
+    }
+    box.className = "msg info";
+    box.textContent = "Изборът приключи. Гласовете се смесват и преброяват — резултатите ще се появят тук след малко.";
+    timer = setTimeout(() => load().catch((e) => showMsg(msg, e.message)), 5000);
+  }
+
+  // ------------------------------------------------------------ results (TALLIED)
+
+  async function showResults() {
+    const cards = await Promise.all(election.contests.map(async (c) => {
+      const [t, ex] = await Promise.all([
+        adminCall("GET", `/api/tally/${c.id}`),
+        adminCall("GET", `/api/contests/${c.id}/exclusions`),
+      ]);
+      const excluded = ex.imports.reduce((n, i) => n + i.matchedCount, 0);
+      const counted = t.totalValid + t.totalInvalid + t.totalDuplicate;
+      const max = Math.max(1, ...t.candidates.map((k) => k.votes));
+      const rows = [...t.candidates].sort((a, b) => b.votes - a.votes || a.code - b.code);
+      return `<div class="card">
+        <h3>${esc(c.name)}</h3>
+        <p class="muted small">${esc(c.districtName)}</p>
+        <table class="results">
+          <thead><tr><th class="num" style="width:50px">№</th><th>Кандидат</th><th style="width:40%"></th>
+            <th class="num">Гласове</th><th class="num">%</th></tr></thead>
+          <tbody>${rows.map((k, i) => `<tr${i === 0 && k.votes > 0 ? ' class="winner"' : ""}>
+            <td class="num">${k.code}</td><td>${esc(k.label)}</td>
+            <td><div class="bar"><span style="width:${(k.votes / max) * 100}%"></span></div></td>
+            <td class="num">${k.votes}</td>
+            <td class="num">${t.totalValid ? pct.format(k.votes / t.totalValid) : "–"}</td>
+          </tr>`).join("")}</tbody>
+        </table>
+        <p class="muted small" style="margin:12px 0 0">
+          Преброени онлайн бюлетини: ${counted} · действителни: ${t.totalValid}
+          ${t.totalInvalid + t.totalDuplicate ? ` · недействителни: ${t.totalInvalid + t.totalDuplicate}` : ""}
+          · изключени заради личен глас: ${excluded}
+        </p>
+      </div>`;
+    }));
+    $("#result-cards").innerHTML = cards.join("") || `<div class="card empty">Няма райони.</div>`;
+  }
+
+  try {
+    if (!id) throw new Error("Не е избран избор.");
+    await load();
+  } catch (err) {
+    showMsg(msg, err.message);
+  }
+</script>
+</body>
+</html>

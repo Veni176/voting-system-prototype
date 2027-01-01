@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Избори · Администрация</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div class="page-head">
+    <h1 id="title">Текущи избори</h1>
+    <div class="row">
+      <label class="small muted" style="font-weight:400">
+        <input type="checkbox" id="show-all"> Покажи всички избори
+      </label>
+      <button id="demo" class="secondary hidden">Създай примерни избори</button>
+    </div>
+  </div>
+  <div id="msg" class="msg hidden" role="alert"></div>
+  <ul id="elections" class="list"></ul>
+</main>
+<script type="module">
+  import { $, esc, showMsg, fmtDateTime, statusBadge, demoPeople } from "/js/api.js";
+  import { initAdmin, adminCall } from "/js/admin.js";
+
+  await initAdmin("admin-elections.html");
+  const msg = $("#msg");
+  let all = [];
+
+  async function load() {
+    try {
+      all = await adminCall("GET", "/api/elections");
+    } catch (e) {
+      return showMsg(msg, e.message);
+    }
+    render();
+  }
+
+  function render() {
+    const showAll = $("#show-all").checked;
+    $("#title").textContent = showAll ? "Всички избори" : "Текущи избори";
+    const now = Date.now();
+    const shown = showAll ? all : all.filter((e) =>
+      e.status === "OPEN" && new Date(e.opensAt) <= now && new Date(e.closesAt) > now);
+    const list = $("#elections");
+    if (!shown.length) {
+      list.innerHTML = `<li class="card empty">${showAll ? "Няма създадени избори." : "В момента няма текущи избори."}</li>`;
+      return;
+    }
+    list.innerHTML = shown.map((e) => `
+      <li><a class="list-item" href="/admin-election.html?id=${esc(e.id)}">
+        <span>
+          <span class="title">${esc(e.name)}</span><br>
+          <span class="muted small">${esc(fmtDateTime(e.opensAt))} – ${esc(fmtDateTime(e.closesAt))}</span>
+        </span>
+        <span>${statusBadge(e.status)} <span class="chev">›</span></span>
+      </a></li>`).join("");
+  }
+
+  $("#show-all").addEventListener("change", render);
+
+  // Test mode only: one click makes a running mayoral election in Sofia, Plovdiv and Ruse.
+  if ((await demoPeople()).length) {
+    const b = $("#demo");
+    b.classList.remove("hidden");
+    b.addEventListener("click", async () => {
+      b.disabled = true;
+      try {
+        await adminCall("POST", "/admin/demo-election");
+        showMsg(msg, "Примерните избори са създадени и започнаха.", "ok");
+        await load();
+      } catch (e) {
+        showMsg(msg, e.message);
+      }
+      b.disabled = false;
+    });
+  }
+
+  load();
+</script>
+</body>
+</html>

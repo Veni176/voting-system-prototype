@@ -1,0 +1,46 @@
+# Connection settings come from environment variables so no password is ever
+# committed. Defaults point at a local PostgreSQL database called "voting_system".
+spring:
+  application:
+    name: voting-system
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/voting_system}
+    username: ${DB_USER:}
+    password: ${DB_PASSWORD:}
+  flyway:
+    # Refuse to start if someone edited a migration that already ran.
+    validate-on-migrate: true
+  jpa:
+    # Flyway creates and changes the schema. Hibernate only checks at startup
+    # that the entities match the tables, and fails fast if they don't.
+    hibernate:
+      ddl-auto: validate
+    # Don't keep a database session open while a web response is rendered.
+    open-in-view: false
+
+voting:
+  # Secret key for voter_key = HMAC-SHA256(pepper, national_id), base64, at
+  # least 32 bytes. Must come from the environment or a secret store, never
+  # from the repository. The app refuses to start without it.
+  pepper: ${VOTING_PEPPER:}
+  # Time zone used to decide a voter's age on election day.
+  zone: Europe/Sofia
+  login-nonce-ttl: 5m
+  session-ttl: 15m
+  # Logins below this assurance level are refused.
+  minimum-assurance: SUBSTANTIAL
+  # Certificate policy OID that marks a certificate as qualified (high
+  # assurance). 0.4.0.194112.1.2 is ETSI's QCP-n-qscd policy.
+  qualified-policy-oid: 0.4.0.194112.1.2
+  mock-eid:
+    # Built-in fake eID provider with its own test CA. Development only.
+    enabled: ${VOTING_MOCK_EID:false}
+  admin:
+    # The first administrators, added at startup if missing: "EGN:Name,EGN:Name".
+    # After that, admins add and remove each other in the admin portal.
+    bootstrap: ${VOTING_BOOTSTRAP_ADMINS:}
+    # Admin sessions are short and are not extended by activity.
+    session-ttl: 30m
+  hardening:
+    # Per-IP requests per minute allowed on /api/auth/** and /mock-eid/** (0 disables).
+    auth-rate-limit-per-minute: ${VOTING_AUTH_RATE_LIMIT:120}

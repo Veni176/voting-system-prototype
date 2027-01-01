@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Добавяне · Администрация</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<main>
+  <div class="page-head">
+    <h1>Добавяне</h1>
+    <nav class="jump"><a href="#election-form">Избори</a> · <a href="#voter-form">Гласоподавател</a> · <a href="#area-box">Район</a><span id="test-jump" class="hidden"> · <a href="#test-box">Тестови граждани</a></span></nav>
+  </div>
+
+  <!-- A new election: type, areas, times and candidates; it opens by itself at its start time -->
+  <form id="election-form" class="card" novalidate>
+    <h2>Нови избори</h2>
+    <div class="grid-2">
+      <div class="field">
+        <label for="e-kind">Вид избори</label>
+        <select id="e-kind"></select>
+      </div>
+      <div class="field">
+        <label for="e-name">Име</label>
+        <input id="e-name" type="text" maxlength="200" autocomplete="off">
+        <div class="hint">По избор. Ако е празно, се използва видът на изборите.</div>
+      </div>
+      <div class="field">
+        <label for="e-opens">Начало</label>
+        <input id="e-opens" type="datetime-local">
+        <div class="hint">Изборите започват сами в този час.</div>
+      </div>
+      <div class="field">
+        <label for="e-closes">Край</label>
+        <input id="e-closes" type="datetime-local">
+        <div class="hint">В този час гласуването спира и гласовете се преброяват автоматично.</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Райони</label>
+      <div id="e-areas"></div>
+    </div>
+
+    <div id="e-candidates"></div>
+
+    <div class="msg hidden" role="alert" style="margin-bottom:12px"></div>
+    <button type="submit">Създай изборите</button>
+    <div id="e-done"></div>
+  </form>
+
+
+  <div class="grid-2">
+    <!-- A voter: one row in the population register -->
+    <form id="voter-form" class="card" novalidate>
+      <h2>Нов гласоподавател</h2>
+      <div class="msg hidden" role="alert"></div>
+      <div class="field">
+        <label for="v-egn">ЕГН</label>
+        <input id="v-egn" type="text" inputmode="numeric" maxlength="10" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="v-born">Дата на раждане</label>
+        <input id="v-born" type="date">
+        <div class="hint">Попълва се от ЕГН.</div>
+      </div>
+      <div class="field">
+        <label for="v-district">Община</label>
+        <select id="v-district"></select>
+        <div class="hint">Общината, в която гласоподавателят има право да гласува.</div>
+      </div>
+      <div class="field">
+        <label style="font-weight:400"><input id="v-eligible" type="checkbox" checked> Има право на глас</label>
+        <div class="hint">Махнете отметката, ако лицето е лишено от право на глас.</div>
+      </div>
+      <button type="submit">Добави гласоподавател</button>
+    </form>
+
+    <!-- A municipality or a МИР: every Bulgarian one is already there, so this is folded away -->
+    <div>
+    <details class="card" id="area-box">
+      <summary><strong>Нов район</strong>
+        <span class="muted small">· всички общини и МИР в България вече са добавени</span></summary>
+    <form id="area-form" novalidate style="margin-top:16px">
+      <p class="muted small">Нужно е само ако се създаде нова община или МИР.</p>
+      <div class="msg hidden" role="alert"></div>
+      <div class="field">
+        <label for="a-kind">Вид</label>
+        <select id="a-kind">
+          <option value="MUNICIPALITY">Община</option>
+          <option value="REGION">МИР (многомандатен избирателен район)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="a-name">Име</label>
+        <input id="a-name" type="text" placeholder="Община …">
+      </div>
+      <div class="field">
+        <label for="a-code">Код</label>
+        <input id="a-code" type="text" maxlength="12" placeholder="VID40">
+        <div class="hint">За община: кодът ѝ по ЕКАТТЕ (напр. VID09 за Видин). За МИР: MIR и номерът (напр. MIR05).</div>
+      </div>
+      <div class="field" id="a-parent-field">
+        <label for="a-parent">МИР</label>
+        <select id="a-parent"></select>
+      </div>
+      <button type="submit">Добави район</button>
+    </form>
+    </details>
+    </div>
+  </div>
+
+  <!-- Test mode only: a person in the register plus a test eID card to log in with -->
+  <section id="test-box" class="card hidden">
+    <h2>Тестови граждани <span class="badge setup">само в тестов режим</span></h2>
+    <p class="muted small">Добавя човек в регистъра на населението и му издава тестова eID карта, с която може да влезе и да гласува.
+      Картите се издават отново при всяко стартиране, а хората се появяват в списъка с тестови хора на страницата за вход.</p>
+    <form id="test-form" novalidate>
+      <div class="msg hidden" role="alert"></div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="t-name">Име и фамилия</label>
+          <input id="t-name" type="text" maxlength="200" autocomplete="off">
+          <div class="hint">Записва се в eID картата и се показва след вход.</div>
+        </div>
+        <div class="field">
+          <label for="t-born">Дата на раждане</label>
+          <input id="t-born" type="date">
+          <div class="hint">Под 18 години: може да влезе, но няма право на глас.</div>
+        </div>
+        <div class="field">
+          <label for="t-district">Община</label>
+          <select id="t-district"></select>
+        </div>
+        <div class="field">
+          <label for="t-pin">ПИН код</label>
+          <input id="t-pin" type="text" inputmode="numeric" maxlength="8" value="1234" autocomplete="off">
+          <div class="hint">От 4 до 8 цифри.</div>
+        </div>
+        <div class="field">
+          <label for="t-egn">ЕГН (по избор)</label>
+          <input id="t-egn" type="text" inputmode="numeric" maxlength="10" autocomplete="off">
+          <div class="hint">Оставете празно и ще бъде създадено валидно ЕГН от датата на раждане.</div>
+        </div>
+        <div class="field">
+          <label style="font-weight:400"><input id="t-eligible" type="checkbox" checked> Има право на глас</label>
+        </div>
+      </div>
+      <button type="submit">Добави и издай карта</button>
+    </form>
+
+    <div class="scroll-table" style="margin-top:16px">
+    <table>
+      <thead><tr><th>Име</th><th>ЕГН</th><th>ПИН</th><th>Община</th><th>Роден(а)</th><th>Право на глас</th><th></th></tr></thead>
+      <tbody id="test-list"></tbody>
+    </table>
+    </div>
+  </section>
+
+  <div class="card">
+    <div class="page-head" style="margin-bottom:8px">
+      <h2 style="margin:0">Всички райони</h2>
+      <span id="area-count" class="muted small"></span>
+    </div>
+    <div class="field">
+      <input id="area-filter" type="search" placeholder="Търсене по име, код или МИР…" autocomplete="off">
+    </div>
+    <div class="scroll-table">
+    <table>
+      <thead><tr><th>Район</th><th>Код</th><th>Вид</th><th>Към МИР</th><th class="num">Гласоподаватели</th></tr></thead>
+      <tbody id="areas"></tbody>
+    </table>
+    </div>
+  </div>
+</main>
+<script type="module">
+  import { $, esc, showMsg, validEgn, AREA_KIND } from "/js/api.js";
+  import { initAdmin, adminCall, loadDistricts, areaOptions, byMirNumber } from "/js/admin.js";
+
+  await initAdmin("admin-register.html");
+  let districts = [];
+
+  async function refresh() {
+    districts = await loadDistricts();
+    const regions = districts.filter((d) => d.kind === "REGION").sort(byMirNumber);
+
+    for (const sel of ["#v-district", "#t-district"]) {
+      const keep = $(sel).value;
+      $(sel).innerHTML = `<option value="">— изберете община —</option>` + areaOptions(districts);
+      $(sel).value = keep;
+    }
+
+    $("#a-parent").innerHTML = `<option value="">— без МИР —</option>` +
+      regions.map((d) => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join("");
+    renderAreas();
+  }
+
+  /** The areas table: country, then each МИР followed by its municipalities; filtered by the search box. */
+  function renderAreas() {
+    const byId = Object.fromEntries(districts.map((d) => [d.id, d]));
+    const byName = (a, b) => a.name.localeCompare(b.name, "bg");
+    const munis = districts.filter((d) => d.kind === "MUNICIPALITY");
+    const rows = [...districts.filter((d) => d.kind === "COUNTRY")];
+    for (const r of districts.filter((d) => d.kind === "REGION").sort(byMirNumber)) {
+      rows.push(r, ...munis.filter((m) => m.parentId === r.id).sort(byName));
+    }
+    rows.push(...munis.filter((m) => !m.parentId).sort(byName));
+
+    const q = $("#area-filter").value.trim().toLowerCase();
+    const shown = q ? rows.filter((d) => [d.name, d.id, (byId[d.parentId] || {}).name || ""]
+      .some((t) => t.toLowerCase().includes(q))) : rows;
+    $("#area-count").textContent = `${munis.length} общини · ${districts.filter((d) => d.kind === "REGION").length} МИР`;
+    $("#areas").innerHTML = shown.length ? shown.map((d) => `<tr${d.kind !== "MUNICIPALITY" ? ' class="group-row"' : ""}>
+        <td>${esc(d.name)}</td><td class="mono">${esc(d.id)}</td><td>${esc(AREA_KIND[d.kind] || d.kind)}</td>
+        <td>${d.parentId ? esc((byId[d.parentId] || {}).name || d.parentId) : ""}</td>
+        <td class="num">${d.kind === "MUNICIPALITY" ? d.citizens : ""}</td>
+      </tr>`).join("") : `<tr><td colspan="5" class="muted">Няма намерени райони.</td></tr>`;
+  }
+  $("#area-filter").addEventListener("input", renderAreas);
+
+  // ------------------------------------------------------------ voter
+
+  /** The ЕГН's first six digits are the birth date; the month has 40 added for people born from 2000. */
+  function birthDateFromEgn(egn) {
+    let y = 1900 + Number(egn.slice(0, 2)), m = Number(egn.slice(2, 4));
+    const d = Number(egn.slice(4, 6));
+    if (m > 40) { m -= 40; y += 100; } else if (m > 20) { m -= 20; y -= 100; }
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${y}-${pad(m)}-${pad(d)}`;
+  }
+
+  $("#v-egn").addEventListener("input", (ev) => {
+    const egn = ev.target.value.trim();
+    if (validEgn(egn)) $("#v-born").value = birthDateFromEgn(egn);
+  });
+
+  $("#voter-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const form = ev.target, m = $(".msg", form);
+    const egn = $("#v-egn").value.trim(), born = $("#v-born").value, districtId = $("#v-district").value;
+    if (!validEgn(egn)) return showMsg(m, "Въведете валидно ЕГН.");
+    if (!born) return showMsg(m, "Въведете дата на раждане.");
+    if (!districtId) return showMsg(m, "Изберете община.");
+
+    // The register keeps one row per person: adding someone already there changes their data.
+    try {
+      const existing = await adminCall("GET", "/admin/citizens/" + egn);
+      if (!confirm(`Този човек вече е в регистъра (${existing.citizen.districtName}). Да бъдат ли заменени данните му?`)) return;
+    } catch (e) {
+      if (e.status !== 404) return showMsg(m, e.message);
+    }
+    try {
+      await adminCall("POST", "/admin/citizens", {
+        nationalId: egn, birthDate: born, eligible: $("#v-eligible").checked, districtId,
+      });
+      showMsg(m, "Гласоподавателят е записан.", "ok");
+      $("#v-egn").value = ""; $("#v-born").value = "";
+      await refresh();
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  // ------------------------------------------------------------ area
+
+  const syncKind = () => $("#a-parent-field").classList.toggle("hidden", $("#a-kind").value !== "MUNICIPALITY");
+  $("#a-kind").addEventListener("change", syncKind);
+  syncKind();
+
+  $("#area-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const form = ev.target, m = $(".msg", form);
+    const kind = $("#a-kind").value, name = $("#a-name").value.trim(), id = $("#a-code").value.trim().toUpperCase();
+    if (!name) return showMsg(m, "Въведете име.");
+    if (!/^[A-Z0-9_-]{2,12}$/.test(id)) return showMsg(m, "Кодът трябва да е от 2 до 12 латински букви или цифри.");
+    if (districts.some((d) => d.id === id)) return showMsg(m, "Вече има район с този код.");
+    if (districts.some((d) => d.name.toLowerCase() === name.toLowerCase())) return showMsg(m, "Вече има район с това име.");
+    try {
+      await adminCall("POST", "/admin/districts", {
+        id, name, kind, parentId: kind === "MUNICIPALITY" ? ($("#a-parent").value || null) : null,
+      });
+      showMsg(m, "Районът е добавен.", "ok");
+      $("#a-name").value = ""; $("#a-code").value = "";
+      await refresh();
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  // ------------------------------------------------------------ test citizens (test mode only)
+
+  async function loadTestCitizens() {
+    let list;
+    try {
+      list = await adminCall("GET", "/admin/test-citizens");
+    } catch (e) {
+      if (e.status === 404) return;            // no test mode: the section stays hidden
+      throw e;
+    }
+    $("#test-box").classList.remove("hidden");
+    $("#test-jump").classList.remove("hidden");
+    $("#test-list").innerHTML = list.length ? list.map((t) => `<tr>
+        <td>${esc(t.name)}</td>
+        <td class="mono">${esc(t.nationalId)}</td>
+        <td class="mono">${esc(t.pin)}</td>
+        <td>${esc(t.districtName)}</td>
+        <td>${esc(t.born.split("-").reverse().join("."))}</td>
+        <td>${t.eligible ? "да" : '<span class="badge no">не</span>'}</td>
+        <td><button type="button" class="danger small-btn" data-remove="${esc(t.nationalId)}" data-name="${esc(t.name)}">Премахни картата</button></td>
+      </tr>`).join("") : `<tr><td colspan="7" class="muted">Още няма добавени тестови граждани.</td></tr>`;
+  }
+
+  $("#test-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const m = $(".msg", ev.target);
+    const name = $("#t-name").value.trim(), born = $("#t-born").value, districtId = $("#t-district").value;
+    const pin = $("#t-pin").value.trim(), egn = $("#t-egn").value.trim();
+    if (!name) return showMsg(m, "Въведете име.");
+    if (!born) return showMsg(m, "Въведете дата на раждане.");
+    if (!districtId) return showMsg(m, "Изберете община.");
+    if (!/^\d{4,8}$/.test(pin)) return showMsg(m, "ПИН кодът трябва да е от 4 до 8 цифри.");
+    if (egn && !validEgn(egn)) return showMsg(m, "Невалидно ЕГН.");
+    try {
+      const t = await adminCall("POST", "/admin/test-citizens", {
+        nationalId: egn || null, name, birthDate: born, districtId, pin, eligible: $("#t-eligible").checked,
+      });
+      showMsg(m, `${t.name} е добавен(а): ЕГН ${t.nationalId}, ПИН ${t.pin}. Може да влезе на страницата за гласоподаватели.`, "ok");
+      $("#t-name").value = ""; $("#t-egn").value = "";
+      await Promise.all([loadTestCitizens(), refresh()]);
+    } catch (e) {
+      showMsg(m, e.message);
+    }
+  });
+
+  // When an ЕГН is typed, its first six digits give the birth date.
+  $("#t-egn").addEventListener("input", (ev) => {
+    const egn = ev.target.value.trim();
+    if (validEgn(egn)) $("#t-born").value = birthDateFromEgn(egn);
+  });
+
+  $("#test-list").addEventListener("click", async (ev) => {
+    const b = ev.target.closest("button[data-remove]");
+    if (!b || !confirm(`Да се премахне ли тестовата карта на ${b.dataset.name}? Човекът остава в регистъра, но не може да влиза.`)) return;
+    try {
+      await adminCall("DELETE", "/admin/test-citizens/" + encodeURIComponent(b.dataset.remove));
+      await loadTestCitizens();
+    } catch (e) {
+      showMsg($(".msg", $("#test-form")), e.message);
+    }
+  });
+
+  refresh();
+  loadTestCitizens();
+</script>
+<script type="module" src="/js/new-election.js"></script>
+</body>
+</html>
